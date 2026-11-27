@@ -1258,7 +1258,17 @@ function renderRanking() {
 }
 
 async function clearRanking() {
-  if (!confirm("⚠️ ¿Eliminar TODOS los resultados de la competencia?\n\nEsta acción no se puede deshacer.")) return;
+  const adminKey = prompt("🔐 Ingrese la clave de administrador para reiniciar la competencia:");
+  
+  if (adminKey === null) return; // Usuario canceló
+  
+  if (adminKey.trim() !== "123") {
+    alert("❌ Clave incorrecta. No tienes autorización para reiniciar la competencia.");
+    return;
+  }
+
+  if (!confirm("⚠️ Clave autorizada.\n\n¿Estás seguro de eliminar TODOS los resultados de la competencia?\nEsta acción no se puede deshacer.")) return;
+  
   const btn = document.querySelector(".btn-danger");
   btn.disabled = true;
   btn.innerHTML = "⏳ &nbsp;Borrando...";
@@ -1267,6 +1277,7 @@ async function clearRanking() {
   renderRanking();
   btn.disabled = false;
   btn.innerHTML = "🗑️ &nbsp;Reiniciar Competencia";
+  alert("✅ La competencia ha sido reiniciada exitosamente.");
 }
 
 // ── Modal QR ───────────────────────────────────────────
