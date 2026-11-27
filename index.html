@@ -58,10 +58,63 @@
   .header-inner {
     max-width: 1100px;
     margin: auto;
-    padding: 28px 20px 24px;
-    text-align: center;
+    padding: 24px 20px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
     position: relative;
     z-index: 1;
+  }
+  .header-logo-left {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    max-width: 160px;
+    text-align: center;
+  }
+  .header-logo-left img {
+    height: 140px;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 18px rgba(0,200,150,0.35));
+    transition: transform 0.3s ease;
+  }
+  .header-logo-left img:hover {
+    transform: scale(1.04) rotate(-2deg);
+  }
+  .header-logo-caption {
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    line-height: 1.25;
+    color: #ffffff;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+    margin-top: 6px;
+    text-transform: uppercase;
+    opacity: 0.95;
+  }
+  .header-content {
+    flex: 1;
+    text-align: center;
+  }
+
+  @media(max-width: 768px) {
+    .header-inner {
+      flex-direction: column;
+      gap: 14px;
+      padding: 16px 14px;
+    }
+    .header-logo-left img {
+      height: 90px;
+    }
+    .header-logo-caption {
+      font-size: 8px;
+      max-width: 220px;
+    }
   }
   .header-badge {
     display: inline-flex;
@@ -625,11 +678,14 @@
   /* ═══════════════ FOOTER ═══════════════ */
   footer {
     text-align: center;
-    padding: 20px;
-    color: rgba(126,155,181,0.4);
-    font-size: 11px;
+    padding: 20px 14px;
+    background: #ffffff;
+    color: #0b1e36;
+    font-size: 12px;
+    font-weight: 700;
     letter-spacing: 1px;
-    border-top: 1px solid rgba(0,200,150,0.08);
+    border-top: 3px solid var(--accent);
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.25);
   }
 
   /* ═══════════════ RESPONSIVE ═══════════════ */
@@ -782,20 +838,26 @@
 <!-- ══════════ HEADER ══════════ -->
 <header>
   <div class="header-inner">
-    <div class="header-badge">🔴 Evento en vivo · 2026</div>
-    <h1>
-      <span class="icon">🔐</span>
-      DÍA INTERNACIONAL DE SEGURIDAD DE LA INFORMACIÓN
-      <span class="icon">🛡️</span>
-    </h1>
-    <div class="header-sub">🌐 Regional Guainía</div>
-    <div class="header-desc">⚡ Competencia Interactiva · Ruleta de Preguntas · 🏆 Ranking en Tiempo Real</div>
-    <div class="header-line"></div>
-    <div class="header-actions">
-      <div id="dbStatus" class="db-status offline">🔴 Verificando conexión...</div>
-      <button class="btn-qr" onclick="toggleQrModal(true)">
-        📱 &nbsp;ESCANEAR QR PARA JUGAR
-      </button>
+    <div class="header-logo-left">
+      <img src="personaje-seguridad.png" alt="Personaje Seguridad de la Información ICBF">
+      <span class="header-logo-caption">SISTEMA DE GESTIÓN DE SEGURIDAD DE LA INFORMACIÓN</span>
+    </div>
+    <div class="header-content">
+      <div class="header-badge">🔴 Evento en vivo · 2026</div>
+      <h1>
+        <span class="icon">🔐</span>
+        DÍA INTERNACIONAL DE SEGURIDAD DE LA INFORMACIÓN
+        <span class="icon">🛡️</span>
+      </h1>
+      <div class="header-sub">🌐 Regional Guainía</div>
+      <div class="header-desc">⚡ Competencia Interactiva · Ruleta de Preguntas · 🏆 Ranking en Tiempo Real</div>
+      <div class="header-line"></div>
+      <div class="header-actions">
+        <div id="dbStatus" class="db-status offline">🔴 Verificando conexión...</div>
+        <button class="btn-qr" onclick="toggleQrModal(true)">
+          📱 &nbsp;ESCANEAR QR PARA JUGAR
+        </button>
+      </div>
     </div>
   </div>
 </header>
