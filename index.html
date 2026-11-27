@@ -983,7 +983,7 @@ function setDbStatus(online, msg) {
   dbOnline = online;
   const el = $("dbStatus");
   if (!el) return;
-  el.textContent = online ? "🟢 " + (msg || "Conectado a Supabase") : "🔴 " + (msg || "Sin conexión – modo local");
+  el.textContent = online ? "🟢 " + (msg || "Conectado a MySQL") : "🔴 " + (msg || "Sin conexión – modo local");
   el.className = "db-status " + (online ? "online" : "offline");
 }
 
@@ -1092,6 +1092,7 @@ function startGame() {
   $("score").textContent = "0";
   $("timer").textContent = "30";
   $("timer").className = "";
+  $("next").disabled = false;
   show("registration", false);
   show("game", true);
   show("finish", false);
@@ -1120,6 +1121,7 @@ function spinWheel() {
     show("questionArea", true);
     show("feedback", false);
     show("next", false);
+    $("next").disabled = false;
     $("feedback").className = "hidden";
 
     $("qNum").textContent = "📌 Pregunta " + (questions.length - remaining.length) + " de " + questions.length;
@@ -1175,13 +1177,18 @@ function respond(i) {
     fb.className = "wrong-fb";
   }
   show("feedback", true);
-  show("next", true);
-  $("next").innerHTML = remaining.length
+  
+  // Asegurar que el botón siguiente siempre esté habilitado y visible
+  const nextBtn = $("next");
+  nextBtn.disabled = false;
+  nextBtn.innerHTML = remaining.length
     ? "➡️ &nbsp;Siguiente pregunta"
     : "🏁 &nbsp;Finalizar y registrar";
+  show("next", true);
 }
 
 function nextQuestion() {
+  $("next").disabled = false;
   show("questionArea", false);
   if (!remaining.length) { finishGame(); return; }
   show("roulette", true);
