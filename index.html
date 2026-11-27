@@ -813,19 +813,23 @@
   🔐 DÍA INTERNACIONAL DE SEGURIDAD DE LA INFORMACIÓN · REGIONAL GUAINÍA · 2026
 </footer>
 
-<!-- ═══ SDK de Supabase (CDN) ═══ -->
+<!-- ═══ SDK de Supabase (CDN versión UMD estable) ═══ -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ════════════════════════════════════════════════════════
 //  ⚙️  CONFIGURACIÓN SUPABASE
-//  Reemplaza los dos valores con los de tu proyecto en:
-//  https://supabase.com/dashboard → Settings → API
 // ════════════════════════════════════════════════════════
 const SUPABASE_URL  = "https://fpipqyslcoqriplpgwsm.supabase.co";
 const SUPABASE_ANON = "sb_publishable_sPXynxjeOOo4mzeNaqyIRg_Vx2El2Te";
 // ════════════════════════════════════════════════════════
 
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+var sbClient = null;
+try {
+  sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+  console.log("✅ Supabase inicializado correctamente");
+} catch(e) {
+  console.error("❌ Error al inicializar Supabase:", e);
+}
 
 // ── Preguntas del juego ──────────────────────────────────
 const questions = [
@@ -874,8 +878,14 @@ questions.forEach((q, i) => {
 //  SUPABASE: cargar ranking
 // ════════════════════════════════════════════════════════
 async function loadRanking() {
+  if (!sbClient) {
+    setDbStatus(false, "SDK no disponible – modo local");
+    try { ranking = JSON.parse(localStorage.getItem("securityRanking") || "[]"); } catch(e) {}
+    renderRanking();
+    return;
+  }
   try {
-    const { data, error } = await supabase
+    const { data, error } = await sbClient
       .from("ranking")
       .select("name, score, created_at")
       .order("score", { ascending: false })
@@ -898,9 +908,9 @@ async function loadRanking() {
 //  SUPABASE: guardar resultado
 // ════════════════════════════════════════════════════════
 async function saveResult(name, score) {
-  if (dbOnline) {
+  if (dbOnline && sbClient) {
     try {
-      const { error } = await supabase
+      const { error } = await sbClient
         .from("ranking")
         .insert([{ name, score }]);
       if (error) throw error;
@@ -921,9 +931,9 @@ async function saveResult(name, score) {
 //  SUPABASE: borrar ranking (llama función SQL segura)
 // ════════════════════════════════════════════════════════
 async function deleteAllRanking() {
-  if (dbOnline) {
+  if (dbOnline && sbClient) {
     try {
-      const { error } = await supabase.rpc("clear_ranking");
+      const { error } = await sbClient.rpc("clear_ranking");
       if (error) throw error;
       return true;
     } catch (err) {
@@ -937,8 +947,8 @@ async function deleteAllRanking() {
 
 // ── Suscripción realtime (el ranking se actualiza en vivo) ──
 function subscribeRealtime() {
-  if (!dbOnline) return;
-  supabase
+  if (!dbOnline || !sbClient) return;
+  sbClient
     .channel("ranking-changes")
     .on("postgres_changes",
       { event: "*", schema: "public", table: "ranking" },
