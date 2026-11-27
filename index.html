@@ -665,6 +665,107 @@
   .db-status.online  { background: rgba(0,200,150,0.1);  border: 1px solid rgba(0,200,150,0.3);  color: var(--accent); }
   .db-status.offline { background: rgba(229,57,53,0.1);  border: 1px solid rgba(229,57,53,0.3);  color: #ef9a9a; }
 
+  /* ═══════════════ QR MODAL & BOTÓN ═══════════════ */
+  .header-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .btn-qr {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, rgba(245,200,66,0.15) 0%, rgba(245,200,66,0.05) 100%);
+    border: 1px solid rgba(245,200,66,0.4);
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    padding: 6px 16px;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.25s;
+    text-transform: uppercase;
+  }
+  .btn-qr:hover {
+    background: rgba(245,200,66,0.25);
+    border-color: var(--gold);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(245,200,66,0.3);
+  }
+  .qr-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 10, 20, 0.88);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .qr-modal.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .qr-modal-content {
+    background: #0d1a34;
+    border: 2px solid var(--border);
+    border-radius: 24px;
+    padding: 30px;
+    text-align: center;
+    max-width: 380px;
+    width: 90%;
+    box-shadow: 0 10px 50px rgba(0,0,0,0.7), 0 0 30px rgba(0,200,150,0.2);
+    position: relative;
+    transform: scale(0.9);
+    transition: transform 0.3s ease;
+  }
+  .qr-modal.active .qr-modal-content {
+    transform: scale(1);
+  }
+  .qr-close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 22px;
+    cursor: pointer;
+    padding: 4px;
+  }
+  .qr-close:hover { color: #fff; }
+  .qr-frame {
+    background: #ffffff;
+    padding: 16px;
+    border-radius: 16px;
+    display: inline-block;
+    margin: 18px 0;
+    box-shadow: 0 4px 25px rgba(0,0,0,0.5);
+  }
+  .qr-frame img {
+    display: block;
+    width: 210px;
+    height: 210px;
+  }
+  .qr-link-copy {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(0,200,150,0.2);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    color: var(--accent);
+    word-break: break-all;
+    margin-top: 10px;
+    user-select: all;
+  }
+
   /* Entry card decorative corner */
   .corner-deco {
     position: absolute;
@@ -690,9 +791,31 @@
     <div class="header-sub">🌐 Regional Guainía</div>
     <div class="header-desc">⚡ Competencia Interactiva · Ruleta de Preguntas · 🏆 Ranking en Tiempo Real</div>
     <div class="header-line"></div>
-    <div id="dbStatus" class="db-status offline">🔴 Verificando conexión...</div>
+    <div class="header-actions">
+      <div id="dbStatus" class="db-status offline">🔴 Verificando conexión...</div>
+      <button class="btn-qr" onclick="toggleQrModal(true)">
+        📱 &nbsp;ESCANEAR QR PARA JUGAR
+      </button>
+    </div>
   </div>
 </header>
+
+<!-- ══════════ MODAL CÓDIGO QR ══════════ -->
+<div id="qrModal" class="qr-modal" onclick="if(event.target===this) toggleQrModal(false)">
+  <div class="qr-modal-content">
+    <button class="qr-close" onclick="toggleQrModal(false)">&times;</button>
+    <div style="font-size:24px; margin-bottom:6px;">📲</div>
+    <h3 style="color:#fff; font-size:18px; font-weight:800; margin-bottom:4px;">ÚNETE AL RETO</h3>
+    <p style="font-size:12px; color:var(--muted);">Escanea el código con la cámara de tu celular para ingresar y registrarte en vivo</p>
+    
+    <div class="qr-frame">
+      <img id="qrImage" src="" alt="Código QR del Juego">
+    </div>
+
+    <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Enlace del juego:</div>
+    <div class="qr-link-copy" id="qrLinkText">https://fabioyuvabe-byte.github.io/juego-seguridad/</div>
+  </div>
+</div>
 
 <!-- ══════════ MAIN ══════════ -->
 <main>
@@ -1137,6 +1260,21 @@ async function clearRanking() {
   renderRanking();
   btn.disabled = false;
   btn.innerHTML = "🗑️ &nbsp;Reiniciar Competencia";
+}
+
+// ── Modal QR ───────────────────────────────────────────
+const GAME_URL = "https://fabioyuvabe-byte.github.io/juego-seguridad/";
+function toggleQrModal(show) {
+  const modal = $("qrModal");
+  if (show) {
+    // Generar QR usando la URL del juego (alta resolución, sin márgenes innecesarios)
+    const qrApi = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(GAME_URL)}&margin=1`;
+    $("qrImage").src = qrApi;
+    $("qrLinkText").textContent = GAME_URL;
+    modal.classList.add("active");
+  } else {
+    modal.classList.remove("active");
+  }
 }
 
 // ── Inicialización ───────────────────────────────────────
