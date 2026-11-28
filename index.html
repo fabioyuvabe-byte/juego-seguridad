@@ -1116,38 +1116,36 @@ async function saveResult(name, score) {
 //  SUPABASE: borrar ranking (elimina directamente en la BD)
 // ════════════════════════════════════════════════════════
 async function deleteAllRanking() {
-  let dbSuccess = false;
-  if (dbOnline && sbClient) {
-    try {
-      // Intento 1: DELETE directo en la tabla ranking
-      const { error: delError } = await sbClient
-        .from("ranking")
-        .delete()
-        .neq("id", 0); // Condición para borrar todos los registros
-
-      if (!delError) {
-        dbSuccess = true;
-        console.log("✅ Registros eliminados de Supabase vía DELETE");
-      } else {
-        console.warn("Aviso en DELETE directo:", delError.message);
-        // Intento 2: Función RPC por si está configurada
-        const { error: rpcError } = await sbClient.rpc("clear_ranking");
-        if (!rpcError) {
-          dbSuccess = true;
-          console.log("✅ Registros eliminados de Supabase vía RPC");
-        } else {
-          console.error("Error en RPC:", rpcError.message);
-          throw delError || rpcError;
-        }
-      }
-    } catch (err) {
-      console.error("❌ Error al borrar en Supabase:", err);
-      alert("⚠️ Hubo un detalle al borrar en la base de datos: " + (err.message || err));
-    }
+  if (!sbClient) {
+    alert("⚠️ No hay conexión con la base de datos.");
+    return false;
   }
-  // Limpiar también copia local
-  try { localStorage.removeItem("securityRanking"); } catch(e) {}
-  return dbSuccess;
+
+  try {
+    // Intento 1: DELETE con filtro 'id is not null' (borra todos los registros en PostgREST)
+    const { error: delError } = await sbClient
+      .from("ranking")
+      .delete()
+      .not("id", "is", null);
+
+    if (delError) {
+      console.warn("Fallo DELETE directo:", delError.message);
+      // Intento 2: Función RPC
+      const { error: rpcError } = await sbClient.rpc("clear_ranking");
+      if (rpcError) {
+        throw new Error(delError.message + " (RPC: " + rpcError.message + ")");
+      }
+    }
+
+    // Limpiar también copia local
+    try { localStorage.removeItem("securityRanking"); } catch(e) {}
+    console.log("✅ Registros eliminados correctamente");
+    return true;
+  } catch (err) {
+    console.error("❌ Error al borrar en Supabase:", err);
+    alert("❌ Supabase rechazó el borrado:\n\n" + (err.message || err) + "\n\n(Revisa si falta ejecutar el permiso SQL de DELETE en Supabase)");
+    return false;
+  }
 }
 
 // ── Suscripción realtime (el ranking se actualiza en vivo) ──
@@ -1354,11 +1352,17 @@ async function clearRanking() {
   const btn = document.querySelector(".btn-danger");
   btn.disabled = true;
   btn.innerHTML = "⏳ &nbsp;Borrando en base de datos...";
-  await deleteAllRanking();
-  await loadRanking(); // Recargar datos frescos desde Supabase
+  
+  const ok = await deleteAllRanking();
+  if (ok) {
+    ranking = [];
+    renderRanking();
+    await loadRanking(); // Recargar datos frescos desde Supabase
+    alert("✅ La competencia ha sido reiniciada exitosamente en la base de datos.");
+  }
+  
   btn.disabled = false;
   btn.innerHTML = "🗑️ &nbsp;Reiniciar Competencia";
-  alert("✅ La competencia ha sido reiniciada exitosamente.");
 }
 
 // ── Modal QR ───────────────────────────────────────────
