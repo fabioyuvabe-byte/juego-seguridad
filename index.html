@@ -1122,28 +1122,28 @@ async function deleteAllRanking() {
   }
 
   try {
-    // Intento 1: DELETE con filtro 'id is not null' (borra todos los registros en PostgREST)
-    const { error: delError } = await sbClient
-      .from("ranking")
-      .delete()
-      .not("id", "is", null);
-
-    if (delError) {
-      console.warn("Fallo DELETE directo:", delError.message);
-      // Intento 2: Función RPC
-      const { error: rpcError } = await sbClient.rpc("clear_ranking");
-      if (rpcError) {
-        throw new Error(delError.message + " (RPC: " + rpcError.message + ")");
-      }
+    // Método 1: Ejecutar función RPC en PostgreSQL (TRUNCATE / DELETE sin restricciones)
+    const { error: rpcError } = await sbClient.rpc("clear_ranking");
+    if (!rpcError) {
+      console.log("✅ Borrado exitoso mediante RPC clear_ranking");
+    } else {
+      console.warn("RPC clear_ranking no disponible:", rpcError.message);
     }
 
-    // Limpiar también copia local
+    // Método 2: DELETE directo con varias condiciones comunes
+    const { error: delError1 } = await sbClient.from("ranking").delete().gte("id", 0);
+    const { error: delError2 } = await sbClient.from("ranking").delete().not("id", "is", null);
+
+    if (rpcError && delError1 && delError2) {
+      throw new Error(rpcError.message || delError1.message);
+    }
+
+    // Limpiar copia local en el navegador
     try { localStorage.removeItem("securityRanking"); } catch(e) {}
-    console.log("✅ Registros eliminados correctamente");
     return true;
   } catch (err) {
     console.error("❌ Error al borrar en Supabase:", err);
-    alert("❌ Supabase rechazó el borrado:\n\n" + (err.message || err) + "\n\n(Revisa si falta ejecutar el permiso SQL de DELETE en Supabase)");
+    alert("❌ Error al borrar en Supabase:\n\n" + (err.message || err));
     return false;
   }
 }
@@ -1353,16 +1353,17 @@ async function clearRanking() {
   btn.disabled = true;
   btn.innerHTML = "⏳ &nbsp;Borrando en base de datos...";
   
-  const ok = await deleteAllRanking();
-  if (ok) {
-    ranking = [];
-    renderRanking();
-    await loadRanking(); // Recargar datos frescos desde Supabase
-    alert("✅ La competencia ha sido reiniciada exitosamente en la base de datos.");
-  }
-  
+  await deleteAllRanking();
+  await loadRanking(); // Recargar datos frescos desde Supabase
+
   btn.disabled = false;
   btn.innerHTML = "🗑️ &nbsp;Reiniciar Competencia";
+
+  if (ranking.length === 0) {
+    alert("✅ La competencia ha sido reiniciada exitosamente. La tabla de la base de datos está vacía.");
+  } else {
+    alert("⚠️ ATENCIÓN: Los registros siguen en Supabase.\n\nEsto sucede porque Supabase tiene activada la protección 'Row Level Security' (RLS) en la tabla 'ranking'.\n\nPara solucionarlo definitivamente, desactiva RLS en Supabase ejecutando en el SQL Editor:\nALTER TABLE public.ranking DISABLE ROW LEVEL SECURITY;");
+  }
 }
 
 // ── Modal QR ───────────────────────────────────────────
