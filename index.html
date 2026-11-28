@@ -1113,21 +1113,41 @@ async function saveResult(name, score) {
 }
 
 // ════════════════════════════════════════════════════════
-//  SUPABASE: borrar ranking (llama función SQL segura)
+//  SUPABASE: borrar ranking (elimina directamente en la BD)
 // ════════════════════════════════════════════════════════
 async function deleteAllRanking() {
+  let dbSuccess = false;
   if (dbOnline && sbClient) {
     try {
-      const { error } = await sbClient.rpc("clear_ranking");
-      if (error) throw error;
-      return true;
+      // Intento 1: DELETE directo en la tabla ranking
+      const { error: delError } = await sbClient
+        .from("ranking")
+        .delete()
+        .neq("id", 0); // Condición para borrar todos los registros
+
+      if (!delError) {
+        dbSuccess = true;
+        console.log("✅ Registros eliminados de Supabase vía DELETE");
+      } else {
+        console.warn("Aviso en DELETE directo:", delError.message);
+        // Intento 2: Función RPC por si está configurada
+        const { error: rpcError } = await sbClient.rpc("clear_ranking");
+        if (!rpcError) {
+          dbSuccess = true;
+          console.log("✅ Registros eliminados de Supabase vía RPC");
+        } else {
+          console.error("Error en RPC:", rpcError.message);
+          throw delError || rpcError;
+        }
+      }
     } catch (err) {
-      console.warn("Error al borrar en Supabase:", err.message);
+      console.error("❌ Error al borrar en Supabase:", err);
+      alert("⚠️ Hubo un detalle al borrar en la base de datos: " + (err.message || err));
     }
   }
-  // Fallback: localStorage
+  // Limpiar también copia local
   try { localStorage.removeItem("securityRanking"); } catch(e) {}
-  return false;
+  return dbSuccess;
 }
 
 // ── Suscripción realtime (el ranking se actualiza en vivo) ──
@@ -1333,10 +1353,9 @@ async function clearRanking() {
   
   const btn = document.querySelector(".btn-danger");
   btn.disabled = true;
-  btn.innerHTML = "⏳ &nbsp;Borrando...";
+  btn.innerHTML = "⏳ &nbsp;Borrando en base de datos...";
   await deleteAllRanking();
-  ranking = [];
-  renderRanking();
+  await loadRanking(); // Recargar datos frescos desde Supabase
   btn.disabled = false;
   btn.innerHTML = "🗑️ &nbsp;Reiniciar Competencia";
   alert("✅ La competencia ha sido reiniciada exitosamente.");
